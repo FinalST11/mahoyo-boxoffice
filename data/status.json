@@ -1,9 +1,10 @@
 {
-  "updated_at": "2026-11-29T01:00:46+09:00",
+  "updated_at": "2026-11-29T15:04:14+09:00",
   "updated_by": "GitHub Actions（每小时自动抓取）",
   "latest_date": "2026-11-28",
   "last_item": {
-    "kind": "full",
-    "day": 9
+    "kind": "interim",
+    "day": 10,
+    "cut": "14"
   }
 }
