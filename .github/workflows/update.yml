@@ -29,13 +29,32 @@ jobs:
         id: official
         continue-on-error: true
         run: python scripts/update_official.py
+      - name: 需要记录今天的最终预测吗（MAHO 最新全天日期还没记过）
+        id: needsnap
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import csv, os
+          days = [int(r['day']) for r in csv.DictReader(open('data/sample.csv')) if r['film'] == 'MAHO' and r['day']]
+          have = set()
+          if os.path.exists('data/forecast_log.csv'):
+              have = {int(r['day']) for r in csv.DictReader(open('data/forecast_log.csv')) if r.get('day')}
+          print('need=' + ('true' if days and max(days) not in have else 'false'))
+          PY
+      - name: 记录最终预测（打开网站计算，记下后不再改）
+        id: snap
+        if: steps.needsnap.outputs.need == 'true'
+        continue-on-error: true
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium > /dev/null
+          python scripts/snapshot_forecast.py
       - name: 有新数据就提交
         run: |
           if git diff --quiet -- data/; then echo "没有变化"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/sample.csv data/status.json data/interim.csv data/milestones.csv data/official_seen.json
-          git commit -m "自动更新：${{ steps.scrape.outputs.added }} ${{ steps.official.outputs.official }}"
+          git add data/sample.csv data/status.json data/interim.csv data/milestones.csv data/official_seen.json data/forecast_log.csv
+          git commit -m "自动更新：${{ steps.scrape.outputs.added }} ${{ steps.official.outputs.official }} ${{ steps.snap.outputs.snap }}"
           for i in 1 2 3; do
             git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
             sleep 10
